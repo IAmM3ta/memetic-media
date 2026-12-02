@@ -5,7 +5,9 @@ All notable changes to this site. Dates are ET.
 ## 2026-12-02
 
 ### Fixed
-- Removed the dead LiTHOS link from the Memetic Media network footer on the homepage and the 404 page. `https://iamm3ta.github.io/lithos-studio/` returns 404 because the lithos-studio repo is private. The shared footer renderer in `builder/build.py` now skips that entry so a rebuild will not put it back. The in-page "Meet LiTHOS" card is unchanged in this commit.
+- Removed the dead LiTHOS link from the Memetic Media network footer on the homepage and the 404 page. `https://iamm3ta.github.io/lithos-studio/` returns 404 because the lithos-studio repo is private. The shared footer renderer in `builder/build.py` now skips that entry so a rebuild will not put it back.
+
+- Removed the dead "Meet LiTHOS" card and the LiTHOS organization entry from the homepage JSON-LD. The lithos-studio URL still returns 404, so the card and structured-data URL were sending visitors and crawlers to a dead page. The branch grid now lists the four live branches (Agent Ops Studio, LedgerWright, Memetic Visuals, MORPHOS). The builder will not put the card or the LiTHOS JSON-LD back on a rebuild. No other network links, prices, or CTAs were changed.
 
 ## 2026-11-23 — v1.0.1 CI fix
 

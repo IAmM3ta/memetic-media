@@ -176,7 +176,7 @@ def build_hub():
         {**ORG_HUB, "@id": URL['hub'] + "#org",
          "description": "Memetic Media is a small studio for living visuals, generative objects and human-gated AI systems, run by Robert.",
          "founder": {"@type": "Person", "name": "Robert"}, "email": CONTACT,
-         "subOrganization": [{"@type": "Organization", "name": n, "url": u, "description": p} for k, n, u, p in branches]},
+         "subOrganization": [{"@type": "Organization", "name": n, "url": u, "description": p} for k, n, u, p in branches if k != "lithos"]},
         {"@type": "WebSite", "name": "Memetic Media", "url": URL['hub'], "publisher": {"@id": URL['hub'] + "#org"}}]}
     cards = ''.join([
         card(URL['agentops'], 'card-agentops.webp', 'Agent Ops Studio card: messy bills in, a clean job-cost file out',
@@ -185,8 +185,7 @@ def build_hub():
              'Templates', 'LedgerWright templates', 'Cash Flow and Job-Cost trackers for Excel and Google Sheets. Calm books in ten minutes a week. From $14.', 'See the LedgerWright templates'),
         card(URL['visuals'], 'card-visuals.webp', 'Seven-fold quasicrystal pattern in deep blue, a still from Loops Vol. 1',
              'Visuals', 'Memetic Visuals', 'Seamless VJ and projection loops grown from reaction-diffusion and quasicrystal math. Loops Vol. 1 is coming soon.', 'Explore Memetic Visuals'),
-        card(URL['lithos'], 'card-lithos.webp', 'Layer-line study in charcoal, sand and teal, like the stacked layers of a 3D print',
-             'Objects', 'LiTHOS', 'A generative object studio: 3D-printed and laser-cut pieces, from fit-verified desk tools to pattern-grown forms.', 'Meet LiTHOS'),
+        # Meet LiTHOS card omitted: lithos-studio Pages 404s (repo is private). Do not put this card back until the public site is live.
         card(URL['morphos'], 'card-morphos.webp', 'MORPHOS living field: pale reaction-diffusion colonies on black',
              'Instrument', 'MORPHOS', 'A living reaction-diffusion field you can play on your phone. A tap or a hold plants growth; touch it to hear it.', 'Play MORPHOS'),
     ])
@@ -204,7 +203,7 @@ def build_hub():
 <!-- Branch cards: one per business line. Order = revenue first. URLs come from NET in build.py. -->
 <section class="band" id="branches">
   <div class="wrap">
-    <p class="kicker">One studio, five branches</p>
+    <p class="kicker">One studio, four branches</p>
     <h2>Pick the part you came for</h2>
     <p class="sub">The same idea runs through all of it: a system that listens, then responds. For a business, that means agents that tidy the books. On a stage, it means light that grows. On a printer bed, it means objects shaped by pattern.</p>
     <div class="grid">{cards}</div>
@@ -244,7 +243,7 @@ def build_hub():
   </div>
 </section>"""
     write(s, body, 'Memetic Media | Generative art, objects and human-gated AI studio',
-          'Memetic Media is a studio for living visuals, generative 3D-printed objects and human-gated AI systems. Explore Agent Ops Studio, LedgerWright, Memetic Visuals, LiTHOS and MORPHOS.')
+          'Memetic Media is a studio for living visuals, generative objects and human-gated AI systems. Explore Agent Ops Studio, LedgerWright, Memetic Visuals and MORPHOS.')
 
 # =====================================================================
 # 2) LedgerWright templates (standalone page; Gumroad checkout)
@@ -439,13 +438,13 @@ def build_lithos():
     s['jsonld'] = {"@context": "https://schema.org", "@graph": [org, {
         "@type": "Service", "name": "Custom 3D-printed and generative objects", "serviceType": "3D printing and laser fabrication",
         "provider": {"@id": URL['lithos'] + "#org"}, "areaServed": "US", "url": URL['lithos'],
-        "description": "Made-to-order 3D-printed desk tools and generative objects, with measured, fit-verified dimensions."}]}
+        "description": "Made-to-order in small batches: printed in-house for small runs, with US print partners for larger runs. No owned print farm."}]}
     studies = [('study-1', 'Layer-line study I: terraced charcoal and sand contours'),
                ('study-2', 'Layer-line study II: tight strata with teal bands'),
                ('study-3', 'Layer-line study III: dense contours around a raised peak')]
     figs = ''.join(f'<figure><img src="assets/{k}.webp" width="720" height="720" loading="lazy" decoding="async" alt="{e(a)}"><figcaption>{e(a.split(":")[0])}</figcaption></figure>' for k, a in studies)
     body = hero(s, 'LiTHOS · generative object studio', 'Objects, layer by layer.',
-                'LiTHOS, from <em>lithography</em>, makes 3D-printed and laser-cut objects: precise desk tools that stay put, and generative forms grown from pattern.',
+                'LiTHOS, from <em>lithography</em>, makes objects to order in small batches: printed in-house for small runs, with US print partners for larger ones. Precise desk tools that stay put, and generative forms grown from pattern. We do not operate a print farm.',
                 [('See what we make', '#objects', 'btn-primary'), ('Start a commission', '#commission', 'btn-ghost')],
                 'Terraced contour layers in charcoal, sand and teal, like a sliced 3D print') + f"""
 <section class="band" id="objects">
@@ -459,7 +458,7 @@ def build_lithos():
       <article class="card"><div class="body"><span class="tag">Generative</span><h3>Pattern-grown forms</h3>
         <p>Reaction-diffusion patterns grown in software, then exported as printable meshes and laser files with the open-source <a href="https://github.com/IAmM3ta/turing">TURiNG pipeline</a>.</p></div></article>
       <article class="card"><div class="body"><span class="tag">Custom</span><h3>One-offs and small runs</h3>
-        <p>Replacement parts, mounts, signage, gifts and limited editions in PLA, PETG, resin, wood or acrylic.</p></div></article>
+        <p>Replacement parts, mounts, signage, gifts and limited editions, made to order in small batches. Small runs are printed in-house in PLA or PETG (PLA matte black is the default; PETG is required for trivets, outdoor, heat or load-bearing parts). Larger runs go to a US print partner. We do not operate a print farm.</p></div></article>
     </div>
     <div class="grid tight">{figs}</div>
   </div>
@@ -471,7 +470,7 @@ def build_lithos():
       <h2>Measure, print, check, ship</h2>
       <ol class="list">
         <li><strong>Spec:</strong> lock the critical dimensions first: the pocket, the jaw, the clearance.</li>
-        <li><strong>Print:</strong> overnight runs on a small fleet of large-format and high-speed FDM printers, plus resin and laser for detail work.</li>
+        <li><strong>Print:</strong> made to order in small FDM batches. Small runs are printed in-house; larger runs go to a US print partner. We do not operate a production print farm.</li>
         <li><strong>Check:</strong> a first-article sample is measured against the spec before anything ships.</li>
         <li><strong>Ship:</strong> with a care card and honest material notes. Doesn't fit as described? Tell us.</li>
       </ol>
@@ -488,7 +487,7 @@ def build_lithos():
   </div>
 </section>"""
     write(s, body, 'LiTHOS | Generative Object Studio for 3D-Printed and Laser-Cut Objects',
-          'LiTHOS is a generative object studio: made-to-order 3D-printed desk tools with measured fit, pattern-grown forms and custom laser-cut pieces. Part of Memetic Media.')
+          'LiTHOS is a generative object studio: made-to-order in small batches, printed in-house for small runs, with US print partners for larger runs. Part of Memetic Media.')
 
 if __name__ == '__main__':
     build_hub(); build_ledgerwright(); build_visuals(); build_lithos()
