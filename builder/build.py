@@ -100,6 +100,9 @@ def footer(site):
     """Network footer: the cross-link block every site shares."""
     items = []
     for k, name, url, pitch in NET:
+        if k == 'lithos':
+            # lithos-studio Pages site 404s (the repo is private). Keep NET for other uses; omit it from the public footer.
+            continue
         cur = ' aria-current="page"' if k == site['key'] else ''
         items.append(f'<li><a href="{url}"{cur}>{e(name)}</a> <span class="fine">· {e(pitch)}</span></li>')
     part = '' if site['key'] == 'hub' else f'<p>{e(site["name"])} is part of <a href="{URL["hub"]}">Memetic Media</a>.</p>'

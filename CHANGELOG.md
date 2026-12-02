@@ -2,6 +2,11 @@
 
 All notable changes to this site. Dates are ET.
 
+## 2026-12-02
+
+### Fixed
+- Removed the dead LiTHOS link from the Memetic Media network footer on the homepage and the 404 page. `https://iamm3ta.github.io/lithos-studio/` returns 404 because the lithos-studio repo is private. The shared footer renderer in `builder/build.py` now skips that entry so a rebuild will not put it back. The in-page "Meet LiTHOS" card is unchanged in this commit.
+
 ## 2026-11-23 — v1.0.1 CI fix
 
 ### Fixed
