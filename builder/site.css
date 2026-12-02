@@ -45,6 +45,10 @@ p { margin: 0 0 1em; }
 .site-header { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 5; }
 .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; flex-wrap: wrap; }
 .brand { font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: .95rem; color: var(--fg); text-decoration: none; padding: .5rem 0; }
+.brand-logo { display: inline-flex; align-items: center; color: var(--fg); }
+.brand-logo:hover { color: var(--fg); text-decoration: none; }
+.brand-logo svg { height: 1.15rem; width: auto; display: block; overflow: visible; }
+@media (min-width: 52rem) { .brand-logo svg { height: 1.35rem; } }
 .nav { display: flex; gap: .25rem 1.1rem; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; font-size: .95rem; }
 .nav a { color: var(--fg); text-decoration: none; display: inline-block; padding: .55rem 0; }
 .nav a:hover { color: var(--accent); }
@@ -101,3 +105,16 @@ dl.facts dt { font-weight: 700; } dl.facts dd { margin: 0; color: var(--muted); 
 .fine { font-size: .85rem; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
 .media-frame video { width: 100%; }
+
+/* Hub visuals reel + video hero (hub only). Keep mobile light: posters first, reel is preload=none. */
+.hero-fallback { display: none; }
+.reel { display: grid; gap: .85rem; grid-template-columns: 1fr; margin-top: 1.6rem; }
+@media (min-width: 40rem) { .reel { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 70rem) { .reel { grid-template-columns: repeat(4, 1fr); } }
+.reel-clip { margin: 0; position: relative; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: #000; aspect-ratio: 16 / 9; }
+.reel-clip video, .reel-clip .reel-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.reel-clip figcaption { font-size: .85rem; color: var(--muted); padding: .55rem .2rem 0; position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.7)); color: #f3eee6; padding: .8rem .7rem .5rem; }
+@media (prefers-reduced-motion: reduce) {
+  video.hero-video, video.reel-video { display: none !important; }
+  .hero-fallback { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+}

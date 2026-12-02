@@ -7,15 +7,15 @@ GitHub Pages needs no build step.
     python3 assets.py   # images, OG cards, favicons (once, or when art changes)
     python3 build.py    # HTML, CSS, sitemap.xml, robots.txt, 404, manifest
 
-Naming rule baked in on purpose: brand names plus the first name "Robert" only.
+Naming rule: other network sites use brand names plus the first name "Robert" only. On the Memetic Media hub (this site), the public person name is Metta (artist name), per Robert 2026-12-02.
 Excluded projects (awaiting patent review) are never mentioned anywhere.
 """
-import json, shutil, datetime
+import json, shutil, datetime, re
 from pathlib import Path
 from html import escape as e
 
 ROOT = Path(__file__).resolve().parent.parent
-TODAY = datetime.date(2026, 11, 23).isoformat()
+TODAY = datetime.date(2026, 12, 2).isoformat()
 CONTACT = 'robert@agentops.studio'   # already public on agentops.studio
 # Free 20-row teardown (2026-11-24): prefilled mailto, no backend. & is HTML-escaped for attributes.
 TEARDOWN_MAIL = ("mailto:robert@agentops.studio?subject=Free%2020-row%20teardown%20(LedgerWright)&amp;body=Hi%20Robert%2C%0D%0A%0D%0A"
@@ -37,6 +37,14 @@ URL = {k: u for k, _, u, _ in NET}
 ORG_HUB = {"@type": "Organization", "name": "Memetic Media", "url": URL['hub'],
            "logo": URL['hub'] + "assets/icon-512.png"}
 
+
+def inline_wordmark(path):
+    """Inline the original wordmark SVG (currentColor) for the header. Hub only."""
+    raw = Path(path).read_text(encoding="utf-8")
+    raw = re.sub(r"<\?xml[^>]*>", "", raw).strip()
+    raw = raw.replace("<svg ", '<svg class="wordmark" ', 1)
+    return raw
+
 def mailto(subject):
     return f"mailto:{CONTACT}?subject={subject.replace(' ', '%20')}"
 
@@ -44,9 +52,14 @@ def head(site, title, desc, path=''):
     """<head> with every SEO tag Lighthouse and social cards look for."""
     url = site['url'] + path
     ld = json.dumps(site['jsonld'], indent=1, ensure_ascii=False)
-    preload = (f'<link rel="preload" as="image" href="assets/{site["hero"]}-800.webp" '
-               f'imagesrcset="assets/{site["hero"]}-800.webp 800w, assets/{site["hero"]}-1600.webp 1600w" imagesizes="100vw">'
-               if site.get('hero') else '')
+    author_tag = f'<meta name="author" content="{e(site["author"])}">\n' if site.get('author') else ''
+    if site.get('hero_video'):
+        preload = f'<link rel="preload" as="image" href="assets/{site["hero_video"]}.jpg">'
+    elif site.get('hero'):
+        preload = (f'<link rel="preload" as="image" href="assets/{site["hero"]}-800.webp" '
+                   f'imagesrcset="assets/{site["hero"]}-800.webp 800w, assets/{site["hero"]}-1600.webp 1600w" imagesizes="100vw">')
+    else:
+        preload = ''
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -54,7 +67,7 @@ def head(site, title, desc, path=''):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{url}">
+{author_tag}<link rel="canonical" href="{url}">
 <meta name="theme-color" content="{site['theme_color']}">
 <!-- Open Graph / Twitter: 1200x630 card in assets/og.jpg -->
 <meta property="og:type" content="website">
@@ -87,11 +100,15 @@ def head(site, title, desc, path=''):
 
 def header(site):
     links = ''.join(f'<li><a href="{h}">{e(t)}</a></li>' for t, h in site['nav'])
+    if site.get('logo_svg'):
+        brand = f'<a class="brand brand-logo" href="./" aria-label="{e(site["name"])}">{site["logo_svg"]}</a>'
+    else:
+        brand = f'<a class="brand" href="./">{e(site["wordmark"])}</a>'
     return f"""<body class="{site['theme']}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="./">{e(site['wordmark'])}</a>
+    {brand}
     <nav aria-label="Main"><ul class="nav">{links}</ul></nav>
   </div>
 </header>"""
@@ -111,7 +128,7 @@ def footer(site):
     <h2>The Memetic Media network</h2>
     {part}
     <ul class="network">{''.join(items)}</ul>
-    <p class="fine">© 2026 Memetic Media · {e(site['name'])} · <a href="{mailto(site['name'])}">{CONTACT}</a></p>
+    <p class="fine">© 2026 Memetic Media · {e(site.get("byline") or site["name"])} · <a href="{mailto(site['name'])}">{CONTACT}</a></p>
     {site.get('footnote', '')}
   </div>
 </footer>
@@ -121,7 +138,17 @@ def footer(site):
 
 def hero(site, kicker, h1, lede, actions, alt):
     img = ''
-    if site.get('hero'):
+    if site.get('hero_video'):
+        v = site['hero_video']
+        img = (
+            f'<img class="hero-fallback" src="assets/{v}.jpg" width="960" height="540" alt="{e(alt)}" fetchpriority="high">'
+            f'<video class="hero-media hero-video" autoplay muted loop playsinline preload="metadata" '
+            f'poster="assets/{v}.jpg" width="960" height="540" aria-hidden="true">'
+            f'<source src="assets/{v}.webm" type="video/webm">'
+            f'<source src="assets/{v}.mp4" type="video/mp4"></video>'
+            f'<div class="hero-scrim"></div>'
+        )
+    elif site.get('hero'):
         h = site['hero']
         img = (f'<img class="hero-media" src="assets/{h}-800.webp" srcset="assets/{h}-800.webp 800w, assets/{h}-1600.webp 1600w" '
                f'sizes="100vw" width="1600" height="900" alt="{e(alt)}" fetchpriority="high"><div class="hero-scrim"></div>')
@@ -168,14 +195,18 @@ def card(href, img, alt, tag, title, text, go):
 # 1) Memetic Media hub
 # =====================================================================
 def build_hub():
+    logo_path = Path(__file__).resolve().parent.parent / 'assets' / 'logo' / 'memetic-media.svg'
     s = dict(key='hub', repo='memetic-media', name='Memetic Media', wordmark='Memetic Media', url=URL['hub'],
-             theme='theme-dark', theme_color='#0d0d10', hero='hero', og_alt='Memetic Media: things that respond',
-             nav=[('Branches', '#branches'), ('Work', '#work'), ('Studio', '#studio'), ('Contact', '#contact')])
+             author='Metta', byline='Metta',
+             theme='theme-dark', theme_color='#0d0d10', hero='hero', hero_video='visuals/bismuth',
+             logo_svg=inline_wordmark(logo_path),
+             og_alt='Memetic Media: things that respond',
+             nav=[('Visuals', '#visuals'), ('Branches', '#branches'), ('Work', '#work'), ('Studio', '#studio'), ('Contact', '#contact')])
     branches = [n for n in NET if n[0] != 'hub']
     s['jsonld'] = {"@context": "https://schema.org", "@graph": [
         {**ORG_HUB, "@id": URL['hub'] + "#org",
-         "description": "Memetic Media is a small studio for living visuals, generative objects and human-gated AI systems, run by Robert.",
-         "founder": {"@type": "Person", "name": "Robert"}, "email": CONTACT,
+         "description": "Memetic Media is a small studio for living visuals, generative objects and human-gated AI systems, run by Metta.",
+         "founder": {"@type": "Person", "name": "Metta"}, "email": CONTACT,
          "subOrganization": [{"@type": "Organization", "name": n, "url": u, "description": p} for k, n, u, p in branches if k != "lithos"]},
         {"@type": "WebSite", "name": "Memetic Media", "url": URL['hub'], "publisher": {"@id": URL['hub'] + "#org"}}]}
     cards = ''.join([
@@ -197,9 +228,68 @@ def build_hub():
             ('projection', 'Projection mapping: generative marble light on a venue wall above a crowd')]
     figs = ''.join(f'<figure class="work"><img src="assets/work-{k}.webp" width="480" height="600" loading="lazy" decoding="async" alt="{e(a)}"><figcaption>{e(a.split(":")[0])}</figcaption></figure>' for k, a in work)
     body = hero(s, 'Memetic Media · studio', 'Things that respond.',
-                'Living visuals, objects grown from pattern, and AI systems that keep people in control. Memetic Media is the studio of Robert, artist and engineer.',
+                'Living visuals, objects grown from pattern, and AI systems that keep people in control. Memetic Media is the studio of Metta, artist and engineer.',
                 [('See the branches', '#branches', 'btn-primary'), ('Commission work', mailto('Memetic Media commission'), 'btn-ghost')],
-                'Blue reaction-diffusion solitons glowing on black, a still from Loops Vol. 1') + f"""
+                'An iridescent bismuth crystal turning against black') + f"""
+<section class="band" id="visuals">
+  <div class="wrap">
+    <p class="kicker">From the studio</p>
+    <h2>Living visuals</h2>
+    <p class="sub">A short muted reel of looping studio work. On a smaller screen only the posters need to load until a clip is in view. If you prefer less motion, the still frames stay put.</p>
+    <div class="reel">
+      <figure class="reel-clip">
+        <img class="reel-poster" src="assets/visuals/bismuth.jpg" width="960" height="540" alt="Iridescent bismuth crystal turning in the dark" loading="lazy" decoding="async">
+        <video class="reel-video" muted loop playsinline preload="none" poster="assets/visuals/bismuth.jpg" width="960" height="540" aria-hidden="true">
+          <source src="assets/visuals/bismuth.webm" type="video/webm">
+          <source src="assets/visuals/bismuth.mp4" type="video/mp4">
+        </video>
+        <figcaption>Bismuth</figcaption>
+      </figure>
+      <figure class="reel-clip">
+        <img class="reel-poster" src="assets/visuals/embroidered.jpg" width="960" height="540" alt="Painterly embroidered color fields in motion" loading="lazy" decoding="async">
+        <video class="reel-video" muted loop playsinline preload="none" poster="assets/visuals/embroidered.jpg" width="960" height="540" aria-hidden="true">
+          <source src="assets/visuals/embroidered.webm" type="video/webm">
+          <source src="assets/visuals/embroidered.mp4" type="video/mp4">
+        </video>
+        <figcaption>Embroidered</figcaption>
+      </figure>
+      <figure class="reel-clip">
+        <img class="reel-poster" src="assets/visuals/genesis-1.jpg" width="960" height="540" alt="Dark organic fluid texture, a living visual loop" loading="lazy" decoding="async">
+        <video class="reel-video" muted loop playsinline preload="none" poster="assets/visuals/genesis-1.jpg" width="960" height="540" aria-hidden="true">
+          <source src="assets/visuals/genesis-1.webm" type="video/webm">
+          <source src="assets/visuals/genesis-1.mp4" type="video/mp4">
+        </video>
+        <figcaption>Genesis I</figcaption>
+      </figure>
+      <figure class="reel-clip">
+        <img class="reel-poster" src="assets/visuals/genesis-8.jpg" width="960" height="540" alt="Flowing dark-blue organic current, a living visual loop" loading="lazy" decoding="async">
+        <video class="reel-video" muted loop playsinline preload="none" poster="assets/visuals/genesis-8.jpg" width="960" height="540" aria-hidden="true">
+          <source src="assets/visuals/genesis-8.webm" type="video/webm">
+          <source src="assets/visuals/genesis-8.mp4" type="video/mp4">
+        </video>
+        <figcaption>Genesis VIII</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+<script>
+(function () {{
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var clips = document.querySelectorAll('video.reel-video');
+  if (!clips.length) return;
+  if (!('IntersectionObserver' in window)) {{
+    clips.forEach(function (v) {{ v.play().catch(function () {{}}); }});
+    return;
+  }}
+  var io = new IntersectionObserver(function (entries) {{
+    entries.forEach(function (en) {{
+      if (en.isIntersecting) en.target.play().catch(function () {{}});
+      else en.target.pause();
+    }});
+  }}, {{ threshold: 0.35, rootMargin: '80px 0px' }});
+  clips.forEach(function (v) {{ io.observe(v); }});
+}})();
+</script>
 <!-- Branch cards: one per business line. Order = revenue first. URLs come from NET in build.py. -->
 <section class="band" id="branches">
   <div class="wrap">
@@ -223,7 +313,7 @@ def build_hub():
     <div>
       <p class="kicker">The studio</p>
       <h2>Artist-engineer, physics first</h2>
-      <p>Robert trained in physics and engineering, then spent years making large-scale projection and audiovisual work. Memetic Media is where the two halves meet.</p>
+      <p>Metta trained in physics and engineering, then spent years making large-scale projection and audiovisual work. Memetic Media is where the two halves meet.</p>
       <p>Real-time visuals come from the same equations that grow coral and fingerprints. Those patterns become printable objects. And on the systems side, multi-agent workflows split a job into small, self-checking steps, then stop for a human before anything irreversible goes out.</p>
     </div>
     <ul class="list">
