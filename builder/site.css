@@ -45,10 +45,11 @@ p { margin: 0 0 1em; }
 .site-header { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 5; }
 .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; flex-wrap: wrap; }
 .brand { font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: .95rem; color: var(--fg); text-decoration: none; padding: .5rem 0; }
-.brand-logo { display: inline-flex; align-items: center; color: var(--fg); }
+.brand-logo { display: inline-flex; align-items: center; color: var(--fg); min-width: 0; }
 .brand-logo:hover { color: var(--fg); text-decoration: none; }
-.brand-logo svg { height: 1.15rem; width: auto; display: block; overflow: visible; }
-@media (min-width: 52rem) { .brand-logo svg { height: 1.35rem; } }
+.brand-logo svg { height: .85rem; width: auto; display: block; overflow: visible; }
+@media (min-width: 40rem) { .brand-logo svg { height: 1.1rem; } }
+@media (min-width: 60rem) { .brand-logo svg { height: 1.25rem; } }
 .nav { display: flex; gap: .25rem 1.1rem; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; font-size: .95rem; }
 .nav a { color: var(--fg); text-decoration: none; display: inline-block; padding: .55rem 0; }
 .nav a:hover { color: var(--accent); }

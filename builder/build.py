@@ -53,6 +53,7 @@ def head(site, title, desc, path=''):
     url = site['url'] + path
     ld = json.dumps(site['jsonld'], indent=1, ensure_ascii=False)
     author_tag = f'<meta name="author" content="{e(site["author"])}">\n' if site.get('author') else ''
+    site_name = site.get('brand_mark') or site['name']
     if site.get('hero_video'):
         preload = f'<link rel="preload" as="image" href="assets/{site["hero_video"]}.jpg">'
     elif site.get('hero'):
@@ -71,7 +72,7 @@ def head(site, title, desc, path=''):
 <meta name="theme-color" content="{site['theme_color']}">
 <!-- Open Graph / Twitter: 1200x630 card in assets/og.jpg -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="{e(site['name'])}">
+<meta property="og:site_name" content="{e(site_name)}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{url}">
@@ -101,7 +102,7 @@ def head(site, title, desc, path=''):
 def header(site):
     links = ''.join(f'<li><a href="{h}">{e(t)}</a></li>' for t, h in site['nav'])
     if site.get('logo_svg'):
-        brand = f'<a class="brand brand-logo" href="./" aria-label="{e(site["name"])}">{site["logo_svg"]}</a>'
+        brand = f'<a class="brand brand-logo" href="./" aria-label="{e(site.get("brand_mark") or site["name"])}">{site["logo_svg"]}</a>'
     else:
         brand = f'<a class="brand" href="./">{e(site["wordmark"])}</a>'
     return f"""<body class="{site['theme']}">
@@ -128,7 +129,7 @@ def footer(site):
     <h2>The Memetic Media network</h2>
     {part}
     <ul class="network">{''.join(items)}</ul>
-    <p class="fine">© 2026 Memetic Media · {e(site.get("byline") or site["name"])} · <a href="{mailto(site['name'])}">{CONTACT}</a></p>
+    <p class="fine">© 2026 {e(site.get("brand_mark") or "Memetic Media")} · {e(site.get("byline") or site["name"])} · <a href="{mailto(site['name'])}">{CONTACT}</a></p>
     {site.get('footnote', '')}
   </div>
 </footer>
@@ -169,7 +170,7 @@ def write(site, body, title, desc):
     shutil.copy(Path(__file__).parent / 'site.css', d / 'css/site.css')
     (d / 'index.html').write_text(head(site, title, desc) + '\n' + header(site) + '\n<main id="main">\n' + body + '\n</main>\n' + footer(site))
     # 404 page: same chrome, noindex, absolute links because it can be served at any depth
-    nf = head(site, f'Page not found · {site["name"]}', f'This page does not exist. Go back to {site["name"]}.').replace(
+    nf = head(site, f'Page not found · {site.get("brand_mark") or site["name"]}', f'This page does not exist. Go back to {site["name"]}.').replace(
         '<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"')
     nf = nf.replace('href="favicon.ico"', f'href="{site["url"]}favicon.ico"').replace('href="assets/', f'href="{site["url"]}assets/').replace(
         'href="css/', f'href="{site["url"]}css/').replace('href="site.webmanifest"', f'href="{site["url"]}site.webmanifest"')
@@ -178,7 +179,7 @@ def write(site, body, title, desc):
     (d / '404.html').write_text(nf + '\n' + hdr + f'\n<main id="main"><section class="band"><div class="wrap"><h1>Page not found</h1><p class="sub">That page is not here. <a href="{site["url"]}">Go to the {e(site["name"])} home page</a>.</p></div></section></main>\n' + footer(site))
     (d / 'robots.txt').write_text(f"# {site['name']}: everything is public. Note: on a github.io project URL, crawlers read\n# the robots.txt at the host root; this file takes effect once a custom domain is attached.\nUser-agent: *\nAllow: /\n\nSitemap: {site['url']}sitemap.xml\n")
     (d / 'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>{site["url"]}</loc>\n    <lastmod>{TODAY}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>1.0</priority>\n  </url>\n</urlset>\n')
-    (d / 'site.webmanifest').write_text(json.dumps({"name": site['name'], "short_name": site['wordmark'][:12], "start_url": "./",
+    (d / 'site.webmanifest').write_text(json.dumps({"name": site.get('brand_mark') or site['name'], "short_name": (site.get('brand_mark') or site['wordmark'])[:12], "start_url": "./",
         "display": "standalone", "background_color": site['theme_color'], "theme_color": site['theme_color'],
         "icons": [{"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=2) + '\n')
@@ -196,7 +197,8 @@ def card(href, img, alt, tag, title, text, go):
 # =====================================================================
 def build_hub():
     logo_path = Path(__file__).resolve().parent.parent / 'assets' / 'logo' / 'memetic-media.svg'
-    s = dict(key='hub', repo='memetic-media', name='Memetic Media', wordmark='Memetic Media', url=URL['hub'],
+    s = dict(key='hub', repo='memetic-media', name='Memetic Media', wordmark='MEMETiC MEDiA',
+             brand_mark='MEMETiC MEDiA', url=URL['hub'],
              author='Metta', byline='Metta',
              theme='theme-dark', theme_color='#0d0d10', hero='hero', hero_video='visuals/bismuth',
              logo_svg=inline_wordmark(logo_path),
@@ -227,7 +229,7 @@ def build_hub():
             ('nahual', 'Ritual geometry: a golden figure wrapped by a serpent, with a mandala at the heart'),
             ('projection', 'Projection mapping: generative marble light on a venue wall above a crowd')]
     figs = ''.join(f'<figure class="work"><img src="assets/work-{k}.webp" width="480" height="600" loading="lazy" decoding="async" alt="{e(a)}"><figcaption>{e(a.split(":")[0])}</figcaption></figure>' for k, a in work)
-    body = hero(s, 'Memetic Media · studio', 'Things that respond.',
+    body = hero(s, 'MEMETiC MEDiA · studio', 'Things that respond.',
                 'Living visuals, objects grown from pattern, and AI systems that keep people in control. Memetic Media is the studio of Metta, artist and engineer.',
                 [('See the branches', '#branches', 'btn-primary'), ('Commission work', mailto('Memetic Media commission'), 'btn-ghost')],
                 'An iridescent bismuth crystal turning against black') + f"""
@@ -332,7 +334,7 @@ def build_hub():
     <div class="actions"><a class="btn btn-primary" href="{mailto('Memetic Media inquiry')}">Email the studio</a><a class="btn btn-ghost" href="{URL['agentops']}">Hire for AI systems</a></div>
   </div>
 </section>"""
-    write(s, body, 'Memetic Media | Generative art, objects and human-gated AI studio',
+    write(s, body, 'MEMETiC MEDiA | Generative art, objects and human-gated AI studio',
           'Memetic Media is a studio for living visuals, generative objects and human-gated AI systems. Explore Agent Ops Studio, LedgerWright, Memetic Visuals and MORPHOS.')
 
 # =====================================================================

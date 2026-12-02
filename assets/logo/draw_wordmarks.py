@@ -1,21 +1,37 @@
 #!/usr/bin/env python3
-"""Original MEMETIC MEDIA wordmarks — hand-built geometry, not font conversions.
+"""Original MEMETiC MEDiA wordmarks — hand-built geometry, not font conversions.
 
 Neither Space Age (Justin Callaghan) nor Abnes (177Studio) grants a clear
 free commercial or logo license, so these drawings are original path
-constructions (rounded or squared stroke geometry) and do not trace or
-convert those fonts' glyphs.
+constructions and do not trace or convert those fonts' glyphs.
+
+The shipped mark (WideLowStyle) is an original wide, low, monoline lockup
+inspired by the look of Robert's reference (rounded-rectangle letters,
+a dipping arch on the M, a dotted lowercase i) but drawn from our own
+coordinates.
 """
 from __future__ import annotations
 
 import math
 from pathlib import Path
 
-from shapely.geometry import LineString, Point, Polygon, MultiPolygon
+from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
 
 OUT = Path("/workspace/memetic-media-logo")
 REPO = Path("/workspace/revenue-audit/r3dbot-work/lithos-footer-fix/memetic-media/assets/logo")
+
+
+def quad_bezier(p0, p1, p2, n=56):
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        u = 1 - t
+        pts.append((
+            u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
+            u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1],
+        ))
+    return pts
 
 
 def arc_points(cx, cy, r, a0, a1, n=48):
@@ -28,9 +44,8 @@ def arc_points(cx, cy, r, a0, a1, n=48):
 
 
 def geom_to_d(g):
-    if g.is_empty:
+    if g is None or g.is_empty:
         return ""
-    polys = []
     if g.geom_type == "Polygon":
         polys = [g]
     elif g.geom_type == "MultiPolygon":
@@ -41,6 +56,8 @@ def geom_to_d(g):
             polys = [g]
         elif g.geom_type == "MultiPolygon":
             polys = list(g.geoms)
+        else:
+            return ""
     parts = []
 
     def ring(coords):
@@ -69,117 +86,159 @@ def stroke_union(lines, radius, cap="round", join="round"):
     return unary_union(bufs)
 
 
-# ----- Space Age-style original: rounded terminals, wide tracking, dots -----
-# Cap height 100. Centerlines inset by radius so visual caps sit on y=0..100.
+class WideLowStyle:
+    """Original wide, low monoline lockup: MEMETiC MEDiA.
 
+    Cap-to-width around 1.6–1.7, thin-to-medium stroke, large-radius
+    rounded-rectangle construction, dotted M / i / A. Own coordinates.
+    """
 
-class SpaceAgeStyle:
-    R = 7.0
-    GAP = 34.0
-    WORD = 86.0
-    DOT = 6.2
-    DOT_GAP = 10.0  # space between baseline and top of hanging dot
+    CAP = 100.0
+    R = 9.4          # stroke radius
+    GAP = 24.0
+    WORD = 96.0
+    DOT = 10.0       # filled-dot radius (M, i, A)
+    X_HEIGHT = 52.0  # visual top of the lowercase-i stem
 
     def __init__(self):
         self.r = self.R
         self.top = self.R
-        self.bot = 100 - self.R
+        self.bot = self.CAP - self.R
 
-    def _V(self, x):
-        return LineString([(x, self.top), (x, self.bot)])
+    def _dot(self, x, y):
+        return Point(x, y).buffer(self.DOT, resolution=48)
 
     def letter_M(self, x):
-        w = 82
+        # Two short outer legs + a dipping arch (not a center V).
+        w = 168
         r = self.r
-        L, mid, Rt = x + r, x + w / 2, x + w - r
-        lines = [
-            LineString([(L, self.bot), (L, self.top)]),
-            LineString([(L, self.top), (mid, self.bot)]),
-            LineString([(mid, self.bot), (Rt, self.top)]),
-            LineString([(Rt, self.top), (Rt, self.bot)]),
-        ]
-        # Dot hangs under the M, centered on the letter
-        cy = 100 + self.DOT_GAP + self.DOT
-        dots = [Point(mid, cy).buffer(self.DOT, resolution=40)]
+        L, Rt, mid = x + r, x + w - r, x + w / 2
+        # Control point sits below the curve so the arch sags to ~y=44
+        sag_y = 98.0  # deeper dip, closer to the reference arch
+        arch = quad_bezier((L, self.top), (mid, sag_y), (Rt, self.top), n=64)
+        path = [(L, self.bot)] + arch + [(Rt, self.bot)]
+        lines = [LineString(path)]
+        # Dot below the arch, between the legs, above the baseline
+        arch_mid_y = quad_bezier((L, self.top), (mid, sag_y), (Rt, self.top), n=8)[4][1]
+        # visual bottom of arch ≈ arch_mid_y + r; place dot in the opening
+        cy = min(self.bot - 2, (arch_mid_y + r + self.bot + self.DOT) / 2)
+        # keep a gap under the arch
+        cy = max(cy, arch_mid_y + r + self.DOT + 6)
+        if cy + self.DOT > self.CAP - 1:
+            cy = self.CAP - 1 - self.DOT
+        dots = [self._dot(mid, cy)]
         return lines, dots, w
 
     def letter_E(self, x):
-        w = 54
+        # Open rounded-rect frame (top, large-radius left join, bottom)
+        # plus a shorter middle bar that does not run into the left cap.
+        w = 164
         r = self.r
-        lines = [
-            self._V(x + r),
-            LineString([(x + r, self.top), (x + w - r, self.top)]),
-            LineString([(x + r, 50), (x + w * 0.78 - r, 50)]),
-            LineString([(x + r, self.bot), (x + w - r, self.bot)]),
-        ]
+        # Left stadium cap: semicircle on the left, radius = half the inner height
+        cap_r = (self.CAP - 2 * r) / 2  # centerline radius ≈ 40.6
+        cx = x + r + cap_r
+        cy = self.CAP / 2
+        # Right ends of the three bars
+        right = x + w - r
+        # Top bar: from end of left cap (angle 90°) to the right
+        left_top = (cx, self.top)  # 90° on the cap
+        left_bot = (cx, self.bot)
+        cap_pts = arc_points(cx, cy, cap_r, 90, 270, n=36)  # top, around left, to bottom
+        frame = [left_top] + cap_pts + [(right, self.bot)]
+        # actually cap_pts already starts at top and ends at bottom; then top bar:
+        frame = [(right, self.top)] + cap_pts + [(right, self.bot)]
+        lines = [LineString(frame)]
+        # Middle bar: inset past the left cap's inner edge
+        mid_left = cx + r + 6  # past the inner side of the left stroke
+        lines.append(LineString([(mid_left, cy), (right, cy)]))
         return lines, [], w
 
     def letter_T(self, x):
-        w = 58
+        w = 160
         r = self.r
+        # Wide bar, short stem that stops short of the baseline
+        stem_end = 58.0  # short stem; visual bottom ≈ 58+R
         lines = [
             LineString([(x + r, self.top), (x + w - r, self.top)]),
-            LineString([(x + w / 2, self.top), (x + w / 2, self.bot)]),
+            LineString([(x + w / 2, self.top), (x + w / 2, stem_end)]),
         ]
         return lines, [], w
 
-    def letter_I(self, x):
-        w = 14
-        return [self._V(x + w / 2)], [], w
+    def letter_i(self, x):
+        # Lowercase i: short stem at x-height, round dot above (same motif as M and A)
+        w = 2 * self.r  # just the stem thickness, tracking supplies the rest
+        cx = x + w / 2
+        stem_top = self.X_HEIGHT
+        lines = [LineString([(cx, stem_top), (cx, self.bot)])]
+        # Dot sits in the space above the stem, top near the cap line
+        gap = 7.0
+        # prefer just above the stem; pull up so the dot's top meets the cap if it fits
+        cy_above_stem = stem_top - gap - self.DOT
+        cy_cap = self.DOT + 1
+        cy = min(cy_above_stem, cy_cap + 8)
+        cy = max(cy, cy_cap)
+        # keep a gap above the stem
+        cy = min(cy, stem_top - gap - self.DOT)
+        dots = [self._dot(cx, cy)]
+        return lines, dots, w
 
     def letter_C(self, x):
-        w = 64
-        cx, cy = x + w / 2, 50
-        rad = 50 - self.r
-        # Open on the right: from ~52° to ~-52° going the long way (CCW from 52 to 308)
-        pts = arc_points(cx, cy, rad, 50, 310, n=52)
-        return [LineString(pts)], [], w
+        # Open rounded rectangle: top, large-radius left, bottom; open on the right
+        w = 164
+        r = self.r
+        cap_r = (self.CAP - 2 * r) / 2
+        cx = x + r + cap_r
+        cy = self.CAP / 2
+        right = x + w - r
+        cap_pts = arc_points(cx, cy, cap_r, 90, 270, n=36)
+        frame = [(right, self.top)] + cap_pts + [(right, self.bot)]
+        return [LineString(frame)], [], w
+
+    def letter_D(self, x):
+        # Rounded box: tighter corners on the left, a full rounded cap on the right
+        w = 168
+        r = self.r
+        rL = 16.0  # soft but still boxier than the right cap
+        # Right cap is a semicircle
+        cap_r = (self.CAP - 2 * r) / 2
+        right_cx = x + w - r - cap_r
+        left = x + r
+        top, bot = self.top, self.bot
+        # Path clockwise from mid-left: up, small top-left corner, top, right cap, bottom, small bot-left, up
+        # Top-left corner: from (left, top+rL) to (left+rL, top)
+        tl = arc_points(left + rL, top + rL, rL, 180, 90, n=12)
+        tr = arc_points(right_cx, self.CAP / 2, cap_r, 90, -90, n=36)
+        bl = arc_points(left + rL, bot - rL, rL, -90, -180, n=12)
+        path = tl + tr + bl + [tl[0]]  # close back to start
+        return [LineString(path)], [], w
 
     def letter_A(self, x):
-        w = 74
+        # Wide triangle, rounded apex and feet, filled dot instead of a crossbar
+        w = 170
         r = self.r
         apex = (x + w / 2, self.top)
         left = (x + r, self.bot)
         right = (x + w - r, self.bot)
-        lines = [LineString([left, apex]), LineString([apex, right])]
-        # Discrete circular dot in the open counter of the A (not a cut-out of a font glyph)
-        # Place below the apex, clear of the strokes
-        dot_r = 6.8
-        # Distance from apex down along the altitude; keep a gap from the inner stroke edges
-        cy = self.top + 38
-        dots = [Point(x + w / 2, cy).buffer(dot_r, resolution=40)]
+        lines = [LineString([left, apex, right])]
+        # Dot in the open counter, below the apex, clear of the legs
+        cy = 58.0
+        dots = [self._dot(x + w / 2, cy)]
         return lines, dots, w
 
-    def letter_D(self, x):
-        w = 64
-        r = self.r
-        # Vertical stem plus a D-bowl from top to bottom on the right
-        stem_x = x + r
-        lines = [self._V(stem_x)]
-        cx = stem_x
-        cy = 50
-        rad = 50 - r
-        # Semi-ellipse-ish: half circle to the right, from 90° (top) to -90° (bottom) clockwise
-        # clockwise from 90 to -90 is 90 -> 0 -> -90
-        pts = arc_points(cx, cy, rad, 90, -90, n=40)
-        # Attach at stem
-        lines.append(LineString(pts))
-        return lines, [], w
-
     def build(self):
+        # MEMETiC MEDiA — both i's lowercase
         glyphs = {
             "M": self.letter_M,
             "E": self.letter_E,
             "T": self.letter_T,
-            "I": self.letter_I,
+            "i": self.letter_i,
             "C": self.letter_C,
-            "A": self.letter_A,
             "D": self.letter_D,
+            "A": self.letter_A,
         }
-        text = ("MEMETIC", "MEDIA")
-        x = 0
-        all_lines = []
-        all_dots = []
+        text = ("MEMETiC", "MEDiA")
+        x = 0.0
+        all_lines, all_dots = [], []
         for wi, word in enumerate(text):
             if wi:
                 x += self.WORD
@@ -197,11 +256,7 @@ class SpaceAgeStyle:
 
 
 class AbnesStyle:
-    """Original fashion-sans construction (sharp/square terminals, tighter tracking, no dots).
-
-    Not a conversion of Abnes glyphs. Inspired only by the public description of a
-    classy modern bold all-caps sans, as an alternative lockup for comparison.
-    """
+    """Original fashion-sans alternative (not shipped). Kept for comparison."""
 
     R = 9.2
     GAP = 16.0
@@ -219,7 +274,6 @@ class AbnesStyle:
         w = 86
         r = self.r
         L, mid, Rt = x + r, x + w / 2, x + w - r
-        # Fashion M: verticals + a shallower crotch (doesn't reach the baseline)
         crotch_y = 100 - r - 8
         lines = [
             LineString([(L, self.bot), (L, self.top)]),
@@ -251,7 +305,6 @@ class AbnesStyle:
         return lines, w
 
     def letter_I(self, x):
-        # Slightly wider stem than a monoline I, still a single stem (no serifs)
         w = 18.4
         return [self._V(x + w / 2)], w
 
@@ -259,7 +312,6 @@ class AbnesStyle:
         w = 70
         cx, cy = x + w / 2, 50
         rad = 50 - self.r
-        # Slightly tighter aperture than the rounded variant
         pts = arc_points(cx, cy, rad, 48, 312, n=52)
         return [LineString(pts)], w
 
@@ -269,22 +321,16 @@ class AbnesStyle:
         apex = (x + w / 2, self.top)
         left = (x + r, self.bot)
         right = (x + w - r, self.bot)
-        # Conventional crossbar (no decorative dot)
-        # Intersect diagonals at a mid height for a bar
-        # Parametrize: y=62 from top... bar at y=62
-        bar_y = 62
-        # x on left diagonal at bar_y
-        # left: (apex to left), t = (bar_y - apex_y)/(left_y - apex_y)
+
         def interp(p, q, y):
             t = (y - p[1]) / (q[1] - p[1])
             return (p[0] + t * (q[0] - p[0]), y)
 
-        p1 = interp(apex, left, bar_y)
-        p2 = interp(apex, right, bar_y)
+        bar_y = 62
         lines = [
             LineString([left, apex]),
             LineString([apex, right]),
-            LineString([p1, p2]),
+            LineString([interp(apex, left, bar_y), interp(apex, right, bar_y)]),
         ]
         return lines, w
 
@@ -299,12 +345,8 @@ class AbnesStyle:
 
     def build(self):
         glyphs = {
-            "M": self.letter_M,
-            "E": self.letter_E,
-            "T": self.letter_T,
-            "I": self.letter_I,
-            "C": self.letter_C,
-            "A": self.letter_A,
+            "M": self.letter_M, "E": self.letter_E, "T": self.letter_T,
+            "I": self.letter_I, "C": self.letter_C, "A": self.letter_A,
             "D": self.letter_D,
         }
         text = ("MEMETIC", "MEDIA")
@@ -319,19 +361,21 @@ class AbnesStyle:
                 lines, w = glyphs[ch](x)
                 all_lines.extend(lines)
                 x += w
-        g = stroke_union(all_lines, self.r, cap="flat", join="round")
-        return g, x
+        return stroke_union(all_lines, self.r, cap="flat", join="round"), x
 
 
-def svg_doc(d, minx, miny, w, h, fill, bg=None, pad=18):
+def svg_doc(d, minx, miny, w, h, fill, bg=None, pad=18, label="MEMETiC MEDiA"):
     vb_x, vb_y = minx - pad, miny - pad
     vb_w, vb_h = w + 2 * pad, h + 2 * pad
-    bg_el = f'<rect x="{vb_x:.2f}" y="{vb_y:.2f}" width="{vb_w:.2f}" height="{vb_h:.2f}" fill="{bg}"/>' if bg else ""
+    bg_el = (
+        f'<rect x="{vb_x:.2f}" y="{vb_y:.2f}" width="{vb_w:.2f}" height="{vb_h:.2f}" fill="{bg}"/>'
+        if bg else ""
+    )
     return (
         f'<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb_x:.2f} {vb_y:.2f} {vb_w:.2f} {vb_h:.2f}" '
-        f'role="img" aria-label="Memetic Media">\n'
-        f"  <title>Memetic Media</title>\n"
+        f'role="img" aria-label="{label}">\n'
+        f"  <title>{label}</title>\n"
         f"  {bg_el}\n"
         f'  <path fill="{fill}" d="{d}"/>\n'
         f"</svg>\n"
@@ -354,21 +398,19 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     REPO.mkdir(parents=True, exist_ok=True)
 
-    sa, sa_w = SpaceAgeStyle().build()
+    sa, sa_w = WideLowStyle().build()
     ab, ab_w = AbnesStyle().build()
-    print("Space Age-style bounds", sa.bounds, "advance", sa_w)
-    print("Abnes-style bounds", ab.bounds, "advance", ab_w)
-
     sa = sa.simplify(0.28, preserve_topology=True).buffer(0)
     ab = ab.simplify(0.28, preserve_topology=True).buffer(0)
-    # Source / on-light (black) and on-dark (white) for the shipped mark
+    print("WideLow bounds", sa.bounds, "advance", sa_w)
+    print("Abnes-style bounds", ab.bounds, "advance", ab_w)
+
     write_svg(OUT / "memetic-media.svg", sa, "currentColor")
     write_svg(OUT / "memetic-media-on-light.svg", sa, "#000000", bg="#ffffff")
     write_svg(OUT / "memetic-media-on-dark.svg", sa, "#ffffff", bg="#0d0d10")
     write_svg(OUT / "abnes-style-variant.svg", ab, "#000000", bg="#ffffff")
     write_svg(OUT / "abnes-style-on-dark.svg", ab, "#ffffff", bg="#0d0d10")
 
-    # Header-ready currentColor copy (no background)
     d, b = write_svg(REPO / "memetic-media.svg", sa, "currentColor")
     write_svg(REPO / "memetic-media-on-light.svg", sa, "#000000")
     write_svg(REPO / "memetic-media-on-dark.svg", sa, "#ffffff")

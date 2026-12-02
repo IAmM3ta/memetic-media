@@ -5,9 +5,10 @@ All notable changes to this site. Dates are ET.
 ## 2026-12-02
 
 ### Changed
+
+- Header wordmark is an original MEMETiC MEDiA drawing (outlined SVG, currentColor so letters go light on the dark header): wide, low, monoline letters, lowercase i's, and a circular-dot motif under each M, above each i, and in the A. It is not Space Age or Abnes: neither font is free for commercial or logo use. Source, license note, and a side-by-side comparison (including Robert's reference) live in `assets/logo/`.
 - On the Memetic Media hub only, the public person name is now Metta (artist name): hero lede, studio paragraph, JSON-LD Person/founder, meta author, and footer byline. The contact address stays robert@agentops.studio. No other sites, repos, or URLs were renamed.
 
-- Header wordmark is an original MEMETIC MEDIA drawing (outlined SVG paths, currentColor so letters go light on the dark header). It is not Space Age or Abnes: neither font is free for commercial or logo use. Source, license note, and a side-by-side comparison live in `assets/logo/`.
 
 - Added a muted, looping visuals reel (and a bismuth crystal hero background) sourced from copies of public-safe clips in the Google Drive folder Visuals (master). Videos are lazy, playsinline, muted, looping, with poster-image fallback when the viewer prefers reduced motion.
 
