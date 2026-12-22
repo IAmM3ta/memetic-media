@@ -9,8 +9,7 @@ Part of the **Memetic Media** network. Every site cross-links the others from a 
 [Agent Ops Studio](https://agentops.studio/) ·
 [LedgerWright templates](https://iamm3ta.github.io/ledgerwright-templates/) ·
 [Memetic Visuals](https://iamm3ta.github.io/memetic-visuals/) ·
-[LiTHOS](https://iamm3ta.github.io/lithos-studio/) ·
-[MORPHOS](https://morphos.grok.me/)
+[MORPHOS](https://m0rphos.vercel.app/)
 
 ## Stack
 
